@@ -550,7 +550,7 @@ function lineSheet(){var res=[],seen={};S.open=null;openSheet('<h3>Add a whole l
  '<div class="row" style="margin-top:18px"><button class="btn ghost" id="lcancel">Cancel</button><button class="btn" id="lsave">Add</button></div>');
  function lc(x){return String(x||'').toLowerCase().trim()}
  function starts(t,l){t=lc(t);l=lc(l);return !!l&&t.indexOf(l)===0&&(t.length===l.length||/[^a-z0-9]/.test(t.charAt(l.length)))}
- function varOf(r,line){return starts(r.title,line)?r.title.slice(line.trim().length).replace(/^[\s,:\-–—]+/,'').trim():r.title}
+ function varOf(r,line){if(!starts(r.title,line))return r.title;var v=r.title.slice(line.trim().length).replace(/^[\s,:\-–—]+/,'').trim();var m=/^\(([^()]*)\)$/.exec(v);return m?m[1].trim():v}
  function dupe(r,line){var v=lc(varOf(r,line)),l=lc(line);return S.cat.some(function(c){return real(c)&&lc(c.line)===l&&lc(vn(c))===v})}
  function picked(){return res.filter(function(x){return x.on&&!x.m&&!dupe(x.r,$('lLine').value)})}
  function count(){var n=picked().length;var b=$('lsave');b.textContent=n?'Add '+n+' deck'+(n>1?'s':''):'Add';b.disabled=!n;b.style.opacity=n?1:.5}
