@@ -308,7 +308,8 @@ function seedLines(){if(S.seeding)return;var ops=[],seen={};S.cat.forEach(functi
 function today(){var d=new Date();function p(n){return (n<10?'0':'')+n}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function look(c){return '=IFERROR(VLOOKUP($A{r},Catalog!$A:$E,'+c+',FALSE),"")'}
 function deckOp(id,f){return{tab:'My Decks',values:[id,look(2),look(3),look(4),look(5),f.condition||'',!!f.vial,f.location||'',f.photo||'',today(),f.notes||'']}}
-function newId(line,variant){var pre=(line.replace(/[^A-Za-z0-9]/g,'').toUpperCase()+'XXX').slice(0,3);var base=pre+'-'+variant.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,16);var id=base,k=2;while(S.byId[id])id=base+'-'+(k++);return id}
+function vn(c){var v=String(c&&c.variant||'').trim();return v==='Standard'?'':v}
+function newId(line,variant){variant=variant||line;var pre=(line.replace(/[^A-Za-z0-9]/g,'').toUpperCase()+'XXX').slice(0,3);var base=pre+'-'+variant.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,16);var id=base,k=2;while(S.byId[id])id=base+'-'+(k++);return id}
 // ---- catalog helpers
 function brandOf(line,c){var L=S.lines[line];return (L&&L.brand)||(c&&c.brand)||''}
 function followed(line){var L=S.lines[line];return L?L.follow:true}
@@ -325,14 +326,14 @@ function photoOf(list){for(var i=0;i<list.length;i++)if(safeUrl(list[i].photo))r
 // ---- tiles
 function boxHtml(c,photo,vial,big){var b=bucket(c)||['','#4a4a4f'];var img=safeUrl(photo)||(EMB[c.id]||safeUrl(c.image));var pch=!safeUrl(photo)&&CDN.test(img);
  var src=img;if(pch&&big)src=img.replace('/350x250/','/700x500/');
- var ph='<div class="ph">'+esc(c.line)+'<small>'+esc(c.variant)+'</small></div>';
- var did=safeUrl(photo)?driveId(photo):(EMB[c.id]?'':driveId(c.image));var inner=img?'<img '+(did?'data-did="'+did+'" ':'')+(big?'':'loading="lazy" ')+'alt="" data-l="'+esc(c.line+' · '+c.variant)+'" class="'+(pch?'pch':'')+'" data-bg="'+b[1]+'" data-small="'+(src!==img?esc(img):'')+'" src="'+esc(src)+'" onerror="fb(this)">':'';
+ var ph='<div class="ph">'+esc(c.line)+'<small>'+esc(vn(c))+'</small></div>';
+ var did=safeUrl(photo)?driveId(photo):(EMB[c.id]?'':driveId(c.image));var inner=img?'<img '+(did?'data-did="'+did+'" ':'')+(big?'':'loading="lazy" ')+'alt="" data-l="'+esc(c.line+(vn(c)?' · '+vn(c):''))+'" class="'+(pch?'pch':'')+'" data-bg="'+b[1]+'" data-small="'+(src!==img?esc(img):'')+'" src="'+esc(src)+'" onerror="fb(this)">':'';
  var lite=/^(white|yellow|silver|gold)$/.test(b[0]);return '<div class="box'+(lite?' lite':'')+'" style="'+(img?'':'background:'+b[1])+'">'+inner+(img?'':ph)+(vial?'<span class="vial">'+VIAL+'</span>':'')+'</div>'}
 window.fb=function(im){var s=im.getAttribute('data-small');if(s){im.setAttribute('data-small','');im.src=s;return}var box=im.parentNode;box.style.background=im.getAttribute('data-bg')||'#4a4a4f';var d=document.createElement('div');d.className='ph';d.textContent=im.getAttribute('data-l')||'';box.replaceChild(d,im)};
-function ownedTile(c,list,cap){var v=list.some(function(d){return d.vial});var n=list.length;var big=c.variant;if(cap&&/^standard\b/i.test(c.variant||'')){big=c.line;var br=brandOf(c.line,c);cap=c.variant==='Standard'?(br&&br!==c.line?br:''):c.variant}
+function ownedTile(c,list,cap){var v=list.some(function(d){return d.vial});var n=list.length;var big=c.variant;if(!vn(c)){big=c.line;if(cap){var br=brandOf(c.line,c);cap=br&&br!==c.line?br:''}}else if(cap&&/^standard\b/i.test(c.variant||'')){big=c.line;cap=c.variant}
  return '<button class="deck" data-open="'+esc(c.id)+'">'+boxHtml(c,photoOf(list),v)+(n>1?'<span class="tag">×'+n+'</span>':'')+'<div class="cap">'+esc(big)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
 function missTile(c,cap){var sel=S.sel&&S.sel[c.id];var h=hidden(c);
- return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span>'+boxHtml(c,'',false)+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(c.variant)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
+ return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span>'+boxHtml(c,'',false)+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(vn(c)||c.line)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
 function head(k,brand,have,tot,extra){var p=tot?Math.round(100*have/tot):0;var full=tot&&have===tot&&lineDecks(k).length>1;return '<div class="lh"><div class="t"><h2><button data-line="'+esc(k)+'">'+esc(k)+'</button></h2>'+(full?sealHtml():'')+(tot?'<span class="n"><b>'+have+'</b> of '+tot+'</span>':'')+'</div>'+((brand&&brand!==k)||extra?'<div class="b"><span>'+(brand&&brand!==k?esc(brand):'')+'</span>'+(extra||'')+'</div>':'')+(tot?'<div class="bar"><i style="width:'+p+'%"></i></div>':'')+'</div>'}
 function match(c,list){var q=S.q.toLowerCase();if(q){var hay=(brandOf(c.line,c)+' '+c.brand+' '+c.line+' '+c.variant+' '+c.color+' '+c.id+' '+(list||[]).map(function(d){return d.notes+' '+d.location}).join(' ')).toLowerCase();if(hay.indexOf(q)<0)return false}return true}
 function passF(c,list){var f=S.f;if(f.color){var b=bucket(c);if(!b||b[0]!==f.color)return false}
@@ -426,7 +427,7 @@ function missing(){setHead('Missing');var rows=[],hidCount=0,unf=0;
  h+='<p class="hint">Lines you don\'t own yet, and single releases, are on their brand pages under Brands.</p>';
  $('view').innerHTML=h}
 function add(){setHead('Add a deck');var q=S.q;$('q').placeholder='Search all '+S.cat.filter(real).length+' decks';
- function row(c){return '<button class="item" data-add="'+esc(c.id)+'"><div class="thumb">'+boxHtml(c,'',false)+'</div><div class="grow"><div class="t">'+esc(c.line)+' · '+esc(c.variant)+'</div><div class="s">'+esc(brandOf(c.line,c))+(c.year?' · '+esc(c.year):'')+(S.owned[c.id]?' · <span class="own">Own '+S.owned[c.id]+'</span>':'')+(hidden(c)?' · Not interested':'')+(doubtful(c)?' · Unsure':'')+(isNew(c)?' · <span style="color:var(--new);font-weight:600">New</span>':'')+'</div></div></button>'}
+ function row(c){return '<button class="item" data-add="'+esc(c.id)+'"><div class="thumb">'+boxHtml(c,'',false)+'</div><div class="grow"><div class="t">'+esc(c.line)+(vn(c)?' · '+esc(vn(c)):'')+'</div><div class="s">'+esc(brandOf(c.line,c))+(c.year?' · '+esc(c.year):'')+(S.owned[c.id]?' · <span class="own">Own '+S.owned[c.id]+'</span>':'')+(hidden(c)?' · Not interested':'')+(doubtful(c)?' · Unsure':'')+(isNew(c)?' · <span style="color:var(--new);font-weight:600">New</span>':'')+'</div></div></button>'}
  var h='<div class="addbar"><span class="hint" style="margin:0">'+(q?'Tap a deck to add it.':'Search above, or pick from below.')+'</span><button class="link" id="newDeck">Not in the catalog?</button></div>';
  if(!q){var rows=[];Object.keys(S.lines).forEach(function(k){if(!followed(k))return;var st=stats(k);if(!st.have)return;st.all.forEach(function(c){if(!S.owned[c.id]&&!hidden(c)&&!doubtful(c))rows.push({c:c,r:st.have/(st.tot||1)})})});
   rows.sort(function(a,b){return isNew(b.c)-isNew(a.c)||b.r-a.r||String(a.c.line).localeCompare(String(b.c.line))||String(a.c.variant).localeCompare(String(b.c.variant))});
@@ -488,7 +489,7 @@ function form(d,auto){var conds=['Not set','Sealed','Opened','Used'],cur=d.condi
 function readForm(){return{condition:$('fCond').getAttribute('data-v'),vial:$('fVial').checked,location:$('fLoc').value.trim(),notes:$('fNotes').value.trim()}}
 function shrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1000/Math.max(im.width,im.height));var cv=document.createElement('canvas');cv.width=im.width*s;cv.height=im.height*s;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.8))};im.src=fr.result};fr.readAsDataURL(file)}
 function title(c){var line=S.lines[c.line]?'<button class="link" data-line="'+esc(c.line)+'">'+esc(c.line)+'</button>':esc(c.line);var b=brandOf(c.line,c);
- return '<h3>'+line+'</h3><div class="meta">'+esc(c.variant)+(b&&b!==c.line?' · '+esc(b):'')+(c.year?' · '+esc(c.year):'')+(c.limited==='Yes'?' · Limited':'')+'</div>'}
+ return '<h3>'+line+'</h3><div class="meta">'+[vn(c),b&&b!==c.line?b:'',c.year||'',c.limited==='Yes'?'Limited':''].filter(Boolean).map(esc).join(' · ')+'</div>'}
 function fallback(id,row){return S.byId[id]||{id:id,line:'Not in catalog',variant:id,brand:'',image:''}}
 // Owned deck: every change saves on its own.
 function deckSheet(id,from,idx){var list=copies(id);if(!list.length){closeSheet();return}idx=Math.min(idx||0,list.length-1);var d=list[idx];var c=fallback(id);S.open={id:id,kind:'own',idx:idx};
@@ -545,7 +546,7 @@ function newSheet(){var pending='',hit=null,res=[];S.open=null;openSheet('<h3>De
   var f=pchFill(r);hit=r;$('nBrand').value=f.brand;$('nLine').value=f.line;$('nVar').value=f.variant;$('nYear').value=r.year||'';res=[];show();
   $('hitMsg').textContent='Filled from PlayingCardHub, with its box picture. Check it looks right.'};
  $('chg').onclick=function(){pickPhoto('new-deck',function(url){pending=url;toast('Picture ready');$('photoMsg').textContent='Picture added.'})};
- $('save').onclick=function(){var f=readForm();f.brand=$('nBrand').value.trim();f.line=$('nLine').value.trim();f.variant=$('nVar').value.trim();f.color=$('nColor').value.trim();f.photo=pending;f.brand=bare(f.brand)||f.brand;if(!f.line){toast('Add a line, the deck\'s series name');$('nLine').focus();return}if(!f.variant)f.variant='Standard';
+ $('save').onclick=function(){var f=readForm();f.brand=$('nBrand').value.trim();f.line=$('nLine').value.trim();f.variant=$('nVar').value.trim();f.color=$('nColor').value.trim();f.photo=pending;f.brand=bare(f.brand)||f.brand;if(!f.line){toast('Add a line, the deck\'s series name');$('nLine').focus();return}
   var yr=$('nYear').value.trim();yr=/^\d{4}$/.test(yr)?+yr:'';var img=hit&&/^https:\/\//.test(hit.img)?hit.img:'',src=hit&&/^https:\/\/playingcardhub\.com\//.test(hit.link)?hit.link:'';
   var nid=newId(f.line,f.variant);save([{tab:'Catalog',values:[nid,f.brand,f.line,f.variant,f.color,yr,'',img,src,"=COUNTIF('My Decks'!$A:$A,$A{r})",hit?'Added from the app, filled from PlayingCardHub.':'Added from the app.']},deckOp(nid,f)],'Added',function(){closeSheet()})};$('cancel').onclick=closeSheet}
 // ---- navigation
