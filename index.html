@@ -60,6 +60,9 @@ main{padding:0 16px}
 .tick{display:none;position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);z-index:2;box-shadow:0 1px 3px #0006}
 .selecting .pick .tick{display:block}
 .pick.sel .tick{background:var(--acc)}
+.got{position:absolute;right:5px;bottom:5px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:22px;font-weight:600;line-height:29px;text-align:center;z-index:2;box-shadow:0 1px 4px #0007}
+.selecting .got{display:none}
+.toast .undo{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;margin-left:12px;padding:0;cursor:pointer}
 .pick.sel .tick:after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .pick.sel .box{outline:3px solid var(--acc);outline-offset:2px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:var(--blur);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-top:.5px solid var(--hair);padding-bottom:env(safe-area-inset-bottom)}
@@ -332,8 +335,13 @@ function boxHtml(c,photo,vial,big){var b=bucket(c)||['','#4a4a4f'];var img=safeU
 window.fb=function(im){var s=im.getAttribute('data-small');if(s){im.setAttribute('data-small','');im.src=s;return}var box=im.parentNode;box.style.background=im.getAttribute('data-bg')||'#4a4a4f';var d=document.createElement('div');d.className='ph';d.textContent=im.getAttribute('data-l')||'';box.replaceChild(d,im)};
 function ownedTile(c,list,cap){var v=list.some(function(d){return d.vial});var n=list.length;var big=c.variant;if(!vn(c)){big=c.line;if(cap){var br=brandOf(c.line,c);cap=br&&br!==c.line?br:''}}else if(cap&&/^standard\b/i.test(c.variant||'')){big=c.line;cap=c.variant}
  return '<button class="deck" data-open="'+esc(c.id)+'">'+boxHtml(c,photoOf(list),v)+(n>1?'<span class="tag">×'+n+'</span>':'')+'<div class="cap">'+esc(big)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
+function gotIt(id){var c=S.byId[id];if(!c)return;var name=c.line+(vn(c)?' '+vn(c):'');toast('Adding '+name+'…',true);
+ save([deckOp(id,{})],'',function(){var rows=copies(id).map(function(d){return d.row});var row=Math.max.apply(null,rows);
+  undoToast('Added '+name,function(){save([{tab:'My Decks',row:row,check:id,del:true}],'Undone: '+name+' removed')})})}
+function undoToast(m,fn){var t=$('toast');t.innerHTML='';var sp=document.createElement('span');sp.textContent=m;var b=document.createElement('button');b.className='undo';b.textContent='Undo';
+ b.onclick=function(e){e.stopPropagation();t.style.display='none';fn()};t.appendChild(sp);t.appendChild(b);t.style.display='block';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},6000)}
 function missTile(c,cap){var sel=S.sel&&S.sel[c.id];var h=hidden(c);
- return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span>'+boxHtml(c,'',false)+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(vn(c)||c.line)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
+ return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span>'+boxHtml(c,'',false)+(h?'':'<span class="got" data-got="'+esc(c.id)+'" role="button" aria-label="Got it, add to My Decks">+</span>')+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(vn(c)||c.line)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
 function head(k,brand,have,tot,extra){var p=tot?Math.round(100*have/tot):0;var full=tot&&have===tot&&lineDecks(k).length>1;return '<div class="lh"><div class="t"><h2><button data-line="'+esc(k)+'">'+esc(k)+'</button></h2>'+(full?sealHtml():'')+(tot?'<span class="n"><b>'+have+'</b> of '+tot+'</span>':'')+'</div>'+((brand&&brand!==k)||extra?'<div class="b"><span>'+(brand&&brand!==k?esc(brand):'')+'</span>'+(extra||'')+'</div>':'')+(tot?'<div class="bar"><i style="width:'+p+'%"></i></div>':'')+'</div>'}
 function match(c,list){var q=S.q.toLowerCase();if(q){var hay=(brandOf(c.line,c)+' '+c.brand+' '+c.line+' '+c.variant+' '+c.color+' '+c.id+' '+(list||[]).map(function(d){return d.notes+' '+d.location}).join(' ')).toLowerCase();if(hay.indexOf(q)<0)return false}return true}
 function passF(c,list){var f=S.f;if(f.color){var b=bucket(c);if(!b||b[0]!==f.color)return false}
@@ -403,7 +411,7 @@ function linePage(line){var L=S.lines[line];var st=stats(line);var below=S.page.
  if(isFull(line))h+='<div class="fullnote">'+sealHtml()+'<span><b>Complete.</b> You own every deck in this line.</span></div>';
  if(own.length){h+='<h4>You have '+own.length+'</h4><div class="grid">';own.forEach(function(c){h+=ownedTile(c,copies(c.id))});h+='</div>'}
  h+='<div class="toolbar"><h4 style="margin:0">'+(miss.length?'Missing '+miss.filter(function(c){return !hidden(c)&&!doubtful(c)}).length:'Nothing missing')+'</h4>'+(miss.length?'<button class="link" id="selBtn">'+(S.sel?'Select all':'Select')+'</button>':'')+'</div>';
- if(miss.length){h+='<div class="grid">';miss.forEach(function(c){h+=missTile(c)});h+='</div>'}
+ if(miss.length){h+='<p class="hint" style="margin-top:0">Tap + when you get a deck to add it to My Decks.</p><div class="grid">';miss.forEach(function(c){h+=missTile(c)});h+='</div>'}
  if(st.hid)h+='<button class="link more" id="showHid">'+(S.showHidden?'Hide the '+st.hid+' not interested':'Show '+st.hid+' not interested')+'</button>';
  if(L&&!L.follow)h+='<p class="hint">Not followed, so this line stays out of Missing and the monthly check.</p>';
  $('view').innerHTML=h}
@@ -416,7 +424,7 @@ function missing(){setHead('Missing');var rows=[],hidCount=0,unf=0;
   var miss=st.all.filter(function(c){return !S.owned[c.id]&&!doubtful(c)&&(S.showHidden||!hidden(c))&&match(c)});if(!miss.length)return;
   miss.sort(function(a,b){return isNew(b)-isNew(a)||hidden(a)-hidden(b)||String(a.variant).localeCompare(String(b.variant))});rows.push({k:k,st:st,miss:miss})});
  rows.sort(function(a,b){return (b.st.have/(b.st.tot||1))-(a.st.have/(a.st.tot||1))||a.k.localeCompare(b.k)});
- var h=statusLine()+'<div class="toolbar"><span class="hint" style="margin:0">Lines you follow and have started, closest to complete first.</span>'+(rows.length?'<button class="link" id="selBtn">'+(S.sel?'Done':'Select')+'</button>':'')+'</div>';
+ var h=statusLine()+'<div class="toolbar"><span class="hint" style="margin:0">Lines you follow and have started, closest to complete first. Tap + when you get a deck.</span>'+(rows.length?'<button class="link" id="selBtn">'+(S.sel?'Done':'Select')+'</button>':'')+'</div>';
  if(!rows.length)h+='<div class="empty">'+(S.q?'Nothing missing matches.':'Every line you follow is complete.')+'</div>';
  rows.forEach(function(r){var extra=S.sel?'<button class="link" data-selline="'+esc(r.k)+'">Select all</button>':'';
   h+=head(r.k,brandOf(r.k),r.st.have,r.st.tot,extra)+'<div class="grid">';
@@ -554,7 +562,7 @@ function go(view){S.anim=S.anim||'tab';S.view=view;S.page=[];S.pageFrom='';S.sel
 function openLine(line,fromLabel){S.anim='push';var inBrands=S.view==='brands';if(!inBrands){S.pageFrom=fromLabel||'';S.returnTo=S.view;S.view='brands';S.page=[]}S.sel=null;S.page.push({line:line});closeSheetQuiet();render();window.scrollTo(0,0)}
 function closeSheetQuiet(){S.open=null;$('sheet').className='sheet'}
 $('back').onclick=function(){S.sel=null;S.anim='pop';if(S.page.length<=1&&S.returnTo){var r=S.returnTo;S.returnTo='';S.page=[];S.view=r;render();return}S.page.pop();render();window.scrollTo(0,0)};
-document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+document.addEventListener('click',function(e){var g=e.target.closest('[data-got]');if(g&&!S.sel){e.preventDefault();gotIt(g.getAttribute('data-got'));return}var t=e.target.closest('button');if(!t)return;
  if(t.parentNode.tagName==='NAV'){S.returnTo='';go(t.getAttribute('data-v'));return}
  if(t.hasAttribute('data-fv')){var g=t.parentNode,k=g.getAttribute('data-f');S.f[k]=t.getAttribute('data-fv');Array.prototype.forEach.call(g.children,function(b){b.className=b===t?'on':''});persist();render();return}
  if(t.hasAttribute('data-col')){var v=t.getAttribute('data-col');S.f.color=S.f.color===v?'':v;document.querySelectorAll('.cdot').forEach(function(b){b.className='cdot'+(S.f.color===b.getAttribute('data-col')?' on':'')});render();return}
