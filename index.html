@@ -557,8 +557,10 @@ function lineSheet(){var res=[],seen={};S.open=null;openSheet('<h3>Add a whole l
  function show(){var box=$('lres'),line=$('lLine').value;if(!res.length){box.innerHTML='';count();return}
   box.innerHTML='<div class="group">'+res.map(function(x,i){var r=x.r,d=!x.m&&dupe(r,line),note=x.m?'Already in your catalog':d?'Already in this line':'';
    return '<label class="r" style="justify-content:flex-start;gap:10px'+(note?';opacity:.55':'')+'"><input type="checkbox" data-li="'+i+'"'+(x.on&&!note?' checked':'')+(note?' disabled':'')+' style="flex:none;width:20px;height:20px;accent-color:var(--acc)"><img src="'+esc(r.img)+'" alt="" loading="lazy" style="width:36px;height:50px;object-fit:cover;border-radius:4px;flex:none;background:var(--surf)"><span style="text-align:left;min-width:0"><span style="display:block">'+esc(r.title)+'</span><span class="small" style="display:block;margin-top:2px">'+esc([r.by,r.year].filter(Boolean).join(' · ')+(note?' · '+note:''))+'</span></span></label>'}).join('')+'</div>';count()}
- function guess(q){var hits=res.filter(function(x){return starts(x.r.title,q)});var line='';
-  if(hits.length>1){var w=hits[0].r.title.split(/\s+/),k=w.length;hits.forEach(function(x){var v=x.r.title.split(/\s+/),j=0;while(j<k&&j<v.length&&lc(v[j])===lc(w[j]))j++;k=j});if(k)line=w.slice(0,k).join(' ').replace(/[\s,:\-–—]+$/,'')}
+ function guess(q){var fresh=res.filter(function(x){return !x.m}),line='';
+  function words(t){return t.split(/\s+/).map(function(w){return w.replace(/[,:;\-–—]+$/,'')}).filter(Boolean)}
+  var cnt={},first={},need=Math.max(2,Math.ceil(fresh.length/2));fresh.forEach(function(x){var w=words(x.r.title);for(var k=1;k<=Math.min(4,w.length-1);k++){var key=lc(w.slice(0,k).join(' '));cnt[key]=(cnt[key]||0)+1;if(!first[key])first[key]=w.slice(0,k).join(' ')}});
+  Object.keys(cnt).forEach(function(key){if(cnt[key]>=need&&(!line||key.length>line.length))line=first[key]});
   if(!line&&res.length){var f=pchFill(res[0].r);if(S.cat.some(function(c){return c.line===f.line}))line=f.line}
   if(!line)line=q.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase()});
   var have=S.cat.filter(function(c){return lc(c.line)===lc(line)&&real(c)})[0];if(have)line=have.line;
