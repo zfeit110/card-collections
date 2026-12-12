@@ -60,7 +60,8 @@ main{padding:0 16px}
 .tick{display:none;position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);z-index:2;box-shadow:0 1px 3px #0006}
 .selecting .pick .tick{display:block}
 .pick.sel .tick{background:var(--acc)}
-.got{position:absolute;right:5px;bottom:5px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:22px;font-weight:600;line-height:29px;text-align:center;z-index:2;box-shadow:0 1px 4px #0007}
+.bw{position:relative}
+.got{position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-size:22px;font-weight:600;line-height:29px;text-align:center;z-index:2;box-shadow:0 1px 4px #0007}
 .selecting .got{display:none}
 .toast .undo{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;margin-left:12px;padding:0;cursor:pointer}
 .pick.sel .tick:after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
@@ -341,7 +342,7 @@ function gotIt(id){var c=S.byId[id];if(!c)return;var name=c.line+(vn(c)?' '+vn(c
 function undoToast(m,fn){var t=$('toast');t.innerHTML='';var sp=document.createElement('span');sp.textContent=m;var b=document.createElement('button');b.className='undo';b.textContent='Undo';
  b.onclick=function(e){e.stopPropagation();t.style.display='none';fn()};t.appendChild(sp);t.appendChild(b);t.style.display='block';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},6000)}
 function missTile(c,cap){var sel=S.sel&&S.sel[c.id];var h=hidden(c);
- return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span>'+boxHtml(c,'',false)+(h?'':'<span class="got" data-got="'+esc(c.id)+'" role="button" aria-label="Got it, add to My Decks">+</span>')+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(vn(c)||c.line)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
+ return '<button class="deck pick '+(h?'hid':'dim')+(sel?' sel':'')+'" data-add="'+esc(c.id)+'"><span class="tick"></span><div class="bw">'+boxHtml(c,'',false)+(h?'':'<span class="got" data-got="'+esc(c.id)+'" role="button" aria-label="Got it, add to My Decks">+</span>')+'</div>'+(isNew(c)?'<span class="tag new">New</span>':h?'<span class="tag">Hidden</span>':doubtful(c)?'<span class="tag">Unsure</span>':'')+'<div class="cap">'+esc(vn(c)||c.line)+(cap?'<small>'+esc(cap)+'</small>':'')+'</div></button>'}
 function head(k,brand,have,tot,extra){var p=tot?Math.round(100*have/tot):0;var full=tot&&have===tot&&lineDecks(k).length>1;return '<div class="lh"><div class="t"><h2><button data-line="'+esc(k)+'">'+esc(k)+'</button></h2>'+(full?sealHtml():'')+(tot?'<span class="n"><b>'+have+'</b> of '+tot+'</span>':'')+'</div>'+((brand&&brand!==k)||extra?'<div class="b"><span>'+(brand&&brand!==k?esc(brand):'')+'</span>'+(extra||'')+'</div>':'')+(tot?'<div class="bar"><i style="width:'+p+'%"></i></div>':'')+'</div>'}
 function match(c,list){var q=S.q.toLowerCase();if(q){var hay=(brandOf(c.line,c)+' '+c.brand+' '+c.line+' '+c.variant+' '+c.color+' '+c.id+' '+(list||[]).map(function(d){return d.notes+' '+d.location}).join(' ')).toLowerCase();if(hay.indexOf(q)<0)return false}return true}
 function passF(c,list){var f=S.f;if(f.color){var b=bucket(c);if(!b||b[0]!==f.color)return false}
