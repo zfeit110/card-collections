@@ -421,11 +421,11 @@ function statusLine(){var c=S.check;if(!c||!c.at)return '<p class="status">New d
  return '<p class="status">Checked PlayingCardHub '+esc(when)+(c.added?': '+c.added+' new deck'+(c.added>1?'s':''):', nothing new')+'. <button class="link" id="checkNow" style="padding:0;font-size:13px">Check now</button></p>'}
 function fmtDate(s){var d=new Date(s+'T12:00:00');return isNaN(d)?s:d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
 function missing(){setHead('Missing');var rows=[],hidCount=0,unf=0;
- Object.keys(S.lines).forEach(function(k){var st=stats(k);if(st.all.length<2||!st.have)return;if(!followed(k)){unf++;return}hidCount+=st.hid;
+ Object.keys(S.lines).forEach(function(k){var st=stats(k);if(!st.all.length)return;if(!followed(k)){if(st.all.length>1&&st.have)unf++;return}hidCount+=st.hid;
   var miss=st.all.filter(function(c){return !S.owned[c.id]&&!doubtful(c)&&(S.showHidden||!hidden(c))&&match(c)});if(!miss.length)return;
   miss.sort(function(a,b){return isNew(b)-isNew(a)||hidden(a)-hidden(b)||String(a.variant).localeCompare(String(b.variant))});rows.push({k:k,st:st,miss:miss})});
  rows.sort(function(a,b){return (b.st.have/(b.st.tot||1))-(a.st.have/(a.st.tot||1))||a.k.localeCompare(b.k)});
- var h=statusLine()+'<div class="toolbar"><span class="hint" style="margin:0">Lines you follow and have started, closest to complete first. Tap + when you get a deck.</span>'+(rows.length?'<button class="link" id="selBtn">'+(S.sel?'Done':'Select')+'</button>':'')+'</div>';
+ var h=statusLine()+'<div class="toolbar"><span class="hint" style="margin:0">Lines you follow, closest to complete first. Tap + when you get a deck.</span>'+(rows.length?'<button class="link" id="selBtn">'+(S.sel?'Done':'Select')+'</button>':'')+'</div>';
  if(!rows.length)h+='<div class="empty">'+(S.q?'Nothing missing matches.':'Every line you follow is complete.')+'</div>';
  rows.forEach(function(r){var extra=S.sel?'<button class="link" data-selline="'+esc(r.k)+'">Select all</button>':'';
   h+=head(r.k,brandOf(r.k),r.st.have,r.st.tot,extra)+'<div class="grid">';
@@ -433,12 +433,12 @@ function missing(){setHead('Missing');var rows=[],hidCount=0,unf=0;
   if(r.miss.length>BIG)h+='<button class="link more" data-line="'+esc(r.k)+'">Show all '+r.miss.length+'</button>'});
  if(hidCount)h+='<button class="link more" id="showHid">'+(S.showHidden?'Hide the '+hidCount+' not interested':'Show '+hidCount+' not interested')+'</button>';
  if(unf)h+='<p class="hint">'+unf+' line'+(unf>1?'s are':' is')+' not followed and left out. Follow a line from its page under Brands.</p>';
- h+='<p class="hint">Lines you don\'t own yet, and single releases, are on their brand pages under Brands.</p>';
+ h+='<p class="hint">To collect another line, follow it from its page under Brands, or use Add a whole line on the Add tab.</p>';
  $('view').innerHTML=h}
 function add(){setHead('Add a deck');var q=S.q;$('q').placeholder='Search all '+S.cat.filter(real).length+' decks';
  function row(c){return '<button class="item" data-add="'+esc(c.id)+'"><div class="thumb">'+boxHtml(c,'',false)+'</div><div class="grow"><div class="t">'+esc(c.line)+(vn(c)?' · '+esc(vn(c)):'')+'</div><div class="s">'+esc(brandOf(c.line,c))+(c.year?' · '+esc(c.year):'')+(S.owned[c.id]?' · <span class="own">Own '+S.owned[c.id]+'</span>':'')+(hidden(c)?' · Not interested':'')+(doubtful(c)?' · Unsure':'')+(isNew(c)?' · <span style="color:var(--new);font-weight:600">New</span>':'')+'</div></div></button>'}
- var h='<div class="addbar"><span class="hint" style="margin:0">'+(q?'Tap a deck to add it.':'Search above, or pick from below.')+'</span><button class="link" id="newDeck">Not in the catalog?</button></div>';
- if(!q){var rows=[];Object.keys(S.lines).forEach(function(k){if(!followed(k))return;var st=stats(k);if(!st.have)return;st.all.forEach(function(c){if(!S.owned[c.id]&&!hidden(c)&&!doubtful(c))rows.push({c:c,r:st.have/(st.tot||1)})})});
+ var h='<div class="addbar"><span class="hint" style="margin:0">'+(q?'Tap a deck to add it.':'Search above, or pick from below.')+'</span><span><button class="link" id="newLine">Add a whole line</button> · <button class="link" id="newDeck">Not in the catalog?</button></span></div>';
+ if(!q){var rows=[];Object.keys(S.lines).forEach(function(k){if(!followed(k))return;var st=stats(k);st.all.forEach(function(c){if(!S.owned[c.id]&&!hidden(c)&&!doubtful(c))rows.push({c:c,r:st.have/(st.tot||1)})})});
   rows.sort(function(a,b){return isNew(b.c)-isNew(a.c)||b.r-a.r||String(a.c.line).localeCompare(String(b.c.line))||String(a.c.variant).localeCompare(String(b.c.variant))});
   if(!rows.length){$('view').innerHTML=h+'<div class="empty">Search to find a deck.</div>';return}
   h+='<h4>Missing from lines you follow</h4><div class="list">';rows.slice(0,60).forEach(function(x){h+=row(x.c)});h+='</div>'+(rows.length>60?'<p class="hint">Showing 60 of '+rows.length+'. Search to find the rest.</p>':'');$('view').innerHTML=h;return}
@@ -542,6 +542,46 @@ function pchFill(r){var t=r.title,tl=t.toLowerCase(),best='';S.cat.forEach(funct
  if(!brand&&r.by){var by=bare(r.by);brand=by;S.cat.some(function(c){var b=bare(c.brand);if(b&&b.toLowerCase()===by.toLowerCase()){brand=b;return true}})}
  return{brand:bare(brand),line:line,variant:variant}}
 function bare(b){return String(b||'').replace(/\s*\([^)]*\)/g,'').replace(/\s+/g,' ').trim()}
+// Whole line from PlayingCardHub: every ticked deck goes into the catalog, and the line is followed so it shows on Missing.
+function lineSheet(){var res=[],seen={};S.open=null;openSheet('<h3>Add a whole line</h3><div class="meta">Search PlayingCardHub for a line. Its decks go into your catalog and the line shows on Missing.</div>'+
+ '<div class="group"><div class="r"><input id="lq" placeholder="e.g. Orbit" style="text-align:left" enterkeyhint="search"><button class="btn" id="lgo" style="flex:none;width:auto;padding:8px 14px;margin:0">Search</button></div></div>'+
+ '<div class="group"><div class="r"><span class="lbl">Line</span><input id="lLine" placeholder="e.g. Orbit"></div><div class="r"><span class="lbl">Brand</span><input id="lBrand"></div></div>'+
+ '<div class="small" id="lmsg">Untick any deck that isn\'t part of the line. Search again with other words to add more decks to the list.</div><div id="lres"></div>'+
+ '<div class="row" style="margin-top:18px"><button class="btn ghost" id="lcancel">Cancel</button><button class="btn" id="lsave">Add</button></div>');
+ function lc(x){return String(x||'').toLowerCase().trim()}
+ function starts(t,l){t=lc(t);l=lc(l);return !!l&&t.indexOf(l)===0&&(t.length===l.length||/[^a-z0-9]/.test(t.charAt(l.length)))}
+ function varOf(r,line){return starts(r.title,line)?r.title.slice(line.trim().length).replace(/^[\s,:\-–—]+/,'').trim():r.title}
+ function dupe(r,line){var v=lc(varOf(r,line)),l=lc(line);return S.cat.some(function(c){return real(c)&&lc(c.line)===l&&lc(vn(c))===v})}
+ function picked(){return res.filter(function(x){return x.on&&!x.m&&!dupe(x.r,$('lLine').value)})}
+ function count(){var n=picked().length;var b=$('lsave');b.textContent=n?'Add '+n+' deck'+(n>1?'s':''):'Add';b.disabled=!n;b.style.opacity=n?1:.5}
+ function show(){var box=$('lres'),line=$('lLine').value;if(!res.length){box.innerHTML='';count();return}
+  box.innerHTML='<div class="group">'+res.map(function(x,i){var r=x.r,d=!x.m&&dupe(r,line),note=x.m?'Already in your catalog':d?'Already in this line':'';
+   return '<label class="r" style="justify-content:flex-start;gap:10px'+(note?';opacity:.55':'')+'"><input type="checkbox" data-li="'+i+'"'+(x.on&&!note?' checked':'')+(note?' disabled':'')+' style="flex:none;width:20px;height:20px;accent-color:var(--acc)"><img src="'+esc(r.img)+'" alt="" loading="lazy" style="width:36px;height:50px;object-fit:cover;border-radius:4px;flex:none;background:var(--surf)"><span style="text-align:left;min-width:0"><span style="display:block">'+esc(r.title)+'</span><span class="small" style="display:block;margin-top:2px">'+esc([r.by,r.year].filter(Boolean).join(' · ')+(note?' · '+note:''))+'</span></span></label>'}).join('')+'</div>';count()}
+ function guess(q){var hits=res.filter(function(x){return starts(x.r.title,q)});var line='';
+  if(hits.length>1){var w=hits[0].r.title.split(/\s+/),k=w.length;hits.forEach(function(x){var v=x.r.title.split(/\s+/),j=0;while(j<k&&j<v.length&&lc(v[j])===lc(w[j]))j++;k=j});if(k)line=w.slice(0,k).join(' ').replace(/[\s,:\-–—]+$/,'')}
+  if(!line&&res.length){var f=pchFill(res[0].r);if(S.cat.some(function(c){return c.line===f.line}))line=f.line}
+  if(!line)line=q.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase()});
+  var have=S.cat.filter(function(c){return lc(c.line)===lc(line)&&real(c)})[0];if(have)line=have.line;
+  if(!$('lLine').value)$('lLine').value=line;
+  if(!$('lBrand').value){var b=have?brandOf(have.line,have):'';if(!b){var tally={},best=0;res.forEach(function(x){var v=bare(x.r.by);if(v&&++tally[v]>best){best=tally[v];b=v}});if(!best)res.forEach(function(x){var v=bare(x.r.by);if(v&&!tally[v]){tally[v]=1;if(!b)b=v}})}
+   S.cat.some(function(c){if(b&&lc(bare(c.brand))===lc(b)){b=bare(c.brand);return true}});$('lBrand').value=b||''}}
+ function search(){var q=$('lq').value.trim();if(!q){toast('Type a line name');return}$('lgo').disabled=true;$('lmsg').textContent='Searching PlayingCardHub…';
+  call('search',[q],function(d){$('lgo').disabled=false;var n=0;(d||[]).forEach(function(r){var key=r.link||r.title;if(seen[key])return;seen[key]=1;n++;var m=pchMatch(r);res.push({r:r,m:m,on:!m})});
+   $('lmsg').textContent=n?'Found '+n+' more. Untick any deck that isn\'t part of the line. Search again with other words to add more.':'Nothing new found. Try other words.';if(n)guess(q);show()},function(){$('lgo').disabled=false;$('lmsg').textContent=''})}
+ $('lgo').onclick=search;$('lq').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();search()}};
+ $('lLine').oninput=function(){show()};
+ $('lres').onchange=function(e){var t=e.target;if(!t.hasAttribute('data-li'))return;res[+t.getAttribute('data-li')].on=t.checked;count()};
+ $('lcancel').onclick=closeSheet;count();
+ $('lsave').onclick=function(){var line=$('lLine').value.trim(),brand=bare($('lBrand').value);if(!line){toast('Add the line name');$('lLine').focus();return}
+  var list=picked();if(!list.length)return;var used={},ops=[],ex=S.cat.filter(function(c){return lc(c.line)===lc(line)&&real(c)})[0];if(ex)line=ex.line;
+  list.forEach(function(x){var r=x.r,v=varOf(r,line);var pre=(line.replace(/[^A-Za-z0-9]/g,'').toUpperCase()+'XXX').slice(0,3);var base=pre+'-'+(v||line).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toUpperCase().slice(0,16),id=base,k=2;while(S.byId[id]||used[id])id=base+'-'+(k++);used[id]=1;
+   var yr=/^\d{4}$/.test(r.year||'')?+r.year:'',img=/^https:\/\//.test(r.img||'')?r.img:'',src=/^https:\/\/playingcardhub\.com\//.test(r.link||'')?r.link:'';
+   ops.push({tab:'Catalog',values:[id,brand,line,v,'',yr,'',img,src,"=COUNTIF('My Decks'!$A:$A,$A{r})",'Added from the app with its whole line, filled from PlayingCardHub.']})});
+  var L=S.lines[line],first=list[0].r;
+  if(L){if(!L.follow)ops.unshift({tab:'Lines',row:L.row,check:L.name,col:3,values:[true]})}
+  else ops.unshift({tab:'Lines',values:[line,brand,true,line.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),/^https:\/\/playingcardhub\.com\/decks\//.test(first.link||'')?first.link:'']});
+  var n=list.length;closeSheet();toast('Adding '+n+' deck'+(n>1?'s':'')+'…',true);
+  while(ops.length){var chunk=ops.splice(0,40);save(chunk,ops.length?'':'Added '+n+' deck'+(n>1?'s':'')+'. '+line+' is on Missing.',ops.length?null:function(){S.q='';$('q').value='';go('missing')})}}}
 function newSheet(){var pending='',hit=null,res=[];S.open=null;openSheet('<h3>Deck not in the catalog</h3><div class="meta">Search PlayingCardHub to fill it in, or type it yourself.</div>'+
  '<div class="group"><div class="r"><input id="pq" placeholder="e.g. Monarchs blue" style="text-align:left" enterkeyhint="search"><button class="btn" id="pgo" style="flex:none;width:auto;padding:8px 14px;margin:0">Search</button></div></div><div id="pres"></div>'+
  '<div class="group"><div class="r"><span class="lbl">Brand</span><input id="nBrand"></div><div class="r"><span class="lbl">Line</span><input id="nLine" placeholder="e.g. Monarchs"></div><div class="r"><span class="lbl">Variant</span><input id="nVar" placeholder="Optional, e.g. Blue"></div><div class="r"><span class="lbl">Box color</span><input id="nColor"></div><div class="r"><span class="lbl">Year</span><input id="nYear" inputmode="numeric"></div></div><div class="small">Line is the series name, like Monarchs. Variant is which version, like Blue or Gold Edition. Leave it blank if there is only one.</div><div class="small" id="hitMsg"></div>'+form({})+
@@ -581,7 +621,8 @@ document.addEventListener('click',function(e){var g=e.target.closest('[data-got]
  if(t.id==='showHid'){S.showHidden=!S.showHidden;render();return}
  if(t.id==='checkNow'){toast('Checking PlayingCardHub...',true);call('checkNow',[],function(d){load(d);toast(S.check.ok?(S.check.added?S.check.added+' new decks found':'Nothing new'):'Couldn\'t reach PlayingCardHub')});return}
  if(t.id==='fbtn'){S.open=null;filterSheet();return}
- if(t.id==='newDeck'){newSheet();return}});
+ if(t.id==='newDeck'){newSheet();return}
+ if(t.id==='newLine'){lineSheet();return}});
 document.addEventListener('change',function(e){if(e.target.id==='follow'){var p=S.page[S.page.length-1];var L=p&&S.lines[p.line];if(!L)return;save([{tab:'Lines',row:L.row,check:L.name,col:3,values:[e.target.checked]}],e.target.checked?'Following '+L.name:'Stopped following '+L.name)}});
 $('sheet').addEventListener('click',function(e){if(e.target.id==='sheet')closeSheet()});
 var timer;$('q').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){S.q=$('q').value.trim();render()},180)});
